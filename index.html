@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Bigger than the school says</title>
+
+  <style>
+    /* colors, types, and constants */
+    :root {
+      --bg: #ffffff;
+      --text: #1b1b1b;
+      --muted: #6a6a6a;
+      --line: #d8d8d8;
+      --edge: #bdbdbd;
+      --accent: #1f4fd8;
+      --accent-soft: #e6edfc;
+
+      --serif: Georgia, "Times New Roman", serif;
+      --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #151515;
+        --text: #e9e9e9;
+        --muted: #a0a0a0;
+        --line: #333333;
+        --edge: #555555;
+        --accent: #8aa9ff;
+        --accent-soft: #1d2744;
+      }
+    }
+
+    /* if they have reduced motion, disable animations */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 1.125rem / 1.65 var(--serif);
+    }
+
+    main {
+      max-width: 40rem;
+      margin: 0 auto;
+      padding: 3.5rem 1.25rem 5rem;
+    }
+
+    h1 {
+      margin: 0 0 2rem;
+      font-size: 2.25rem;
+      line-height: 1.15;
+    }
+
+    h2 {
+      margin: 3rem 0 0.75rem;
+      font-size: 1.35rem;
+      line-height: 1.25;
+    }
+
+    p {
+      margin: 0 0 1.1rem;
+    }
+
+    a {
+      color: var(--accent);
+    }
+
+    ul {
+      padding-left: 1.2rem;
+    }
+
+    li {
+      margin-bottom: 0.4rem;
+    }
+
+    details {
+      margin: 1rem 0 1.25rem;
+    }
+
+    summary {
+      color: var(--accent);
+      font: 0.95rem var(--sans);
+      cursor: pointer;
+    }
+
+    details p {
+      margin-top: 0.75rem;
+    }
+
+
+    /* figure styling */
+    figure {
+      margin: 1.75rem 0;
+      font-family: var(--sans);
+    }
+
+    figcaption {
+      margin-top: 0.75rem;
+      color: var(--muted);
+      font-size: 0.85rem;
+      line-height: 1.4;
+    }
+
+    .status {
+      min-height: 1.5em;
+      margin: 0.25rem 0 0.75rem;
+      font-size: 0.95rem;
+      line-height: 1.5;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 1rem;
+    }
+
+    .button {
+      padding: 0.35rem 0.85rem;
+      border: 1px solid var(--text);
+      border-radius: 4px;
+      background: transparent;
+      color: var(--text);
+      font: 0.875rem var(--sans);
+      cursor: pointer;
+    }
+
+    .button:hover {
+      background: var(--accent-soft);
+    }
+
+    .button[aria-pressed="true"] {
+      background: var(--text);
+      color: var(--bg);
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* this is the circle with a number in it
+    used for both students and ppl
+    */
+    .dot {
+      width: 2rem;
+      height: 2rem;
+      padding: 0;
+      border: 1.5px solid var(--text);
+      border-radius: 50%;
+      background: var(--bg);
+      color: var(--text);
+      font: 0.8rem/1 var(--sans);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* this is the 2 numbers under each figure */
+    .readout {
+      margin-top: 1rem;
+    }
+
+    .readout-row {
+      /* first time using grid layout, hopefully it's done well :pray: */
+      display: grid;
+      grid-template-columns: 10.5rem 3.25rem 1fr;
+      align-items: baseline;
+      gap: 0 0.5rem;
+      padding: 0.3rem 0;
+      font-size: 0.95rem;
+    }
+
+    .readout-value {
+      font-size: 1.4rem;
+      /* forces numbers to use equal horizontal width
+      used just for consistency, it was lwk breaking a bit on edge so this polished it up a bit
+      */
+      font-variant-numeric: tabular-nums;
+    }
+
+    .readout-math {
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    @media (max-width: 34rem) {
+      .readout-row {
+        grid-template-columns: 1fr auto;
+      }
+
+      .readout-math {
+        grid-column: 1 / -1;
+      }
+    }
+
+    .rooms {
+      border-top: 1px solid var(--line);
+    }
+
+    .room {
+      display: flex;
+      gap: 1rem;
+      padding: 0.6rem 0.25rem;
+      border-bottom: 1px solid var(--line);
+      transition: background-color 0.15s;
+    }
+
+    .room.over {
+      background: var(--accent-soft);
+    }
+
+    .room-label {
+      flex: 0 0 3.5rem;
+      padding-top: 0.45rem;
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+
+    .students {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.3rem;
+    }
+
+    .student {
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .student:disabled {
+      border-color: var(--edge);
+      color: var(--muted);
+      cursor: default;
+    }
+
+    .student.lifted {
+      opacity: 0.3;
+    }
+
+    /* this is the copy of the student that follows ur mouse while u drag it */
+    .student.ghost {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 10;
+      border-color: var(--accent);
+      background: var(--accent);
+      color: var(--bg);
+      pointer-events: none;
+    }
+
+    .network {
+      position: relative;
+      width: 100%;
+      min-width: 0; /* stops min-height from widening the box through the aspect ratio */
+      aspect-ratio: 600 / 350;
+      min-height: 16rem;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .edges {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .edge {
+      stroke: var(--edge);
+      stroke-width: 1.5;
+      /* without this, it causes tearing on edge */
+      vector-effect: non-scaling-stroke;
+    }
+
+    .edge.active {
+      stroke: var(--accent);
+      stroke-width: 2.5;
+    }
+
+    .person {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      cursor: pointer;
+    }
+
+    .person.friend {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .person.selected {
+      border-color: var(--accent);
+      border-width: 3px;
+    }
+
+    /* this is for when their friends have more friends than they do (mogged) */
+    .person.outdone {
+      background: var(--text);
+      color: var(--bg);
+    }
+  </style>
+</head>
+
+<body>
+  <main>
+    <h1>bigger than the school says</h1>
+
+    <p>
+      picture this: a school has 60 students and 5 classes. it divides 60 by 5 (60/5) and says the average class has 12 students.
+      then, someone asks every student how many people are in their class, counting themselves, and averages the answers.
+      they get 19.3????
+    </p>
+
+    <p>
+      must've been a mistake somewhere, right??? maybe someone counted wrong, or did the math wrong
+      but, in reality, nobody did!
+
+      one number answers "how big is a typical class?" and the other answers "how big is the class a typical student is in?", and those are different questions!!
+    </p>
+
+    <noscript><p>the demos on this page need javascript, pls enable.</p></noscript>
+
+    <h2>move some students around</h2>
+
+    <p>each circle is a student. the number on it is the size of that student's class. the second figure under the classes is the average of all 60 of those numbers.</p>
+
+    <figure id="school">
+      <div class="rooms" id="rooms"></div>
+
+      <div class="readout">
+        <div class="readout-row">
+          <span class="readout-label">the school says</span>
+          <span class="readout-value" id="school-value"></span>
+          <span class="readout-math" id="school-math"></span>
+        </div>
+        <div class="readout-row">
+          <span class="readout-label">students say</span>
+          <span class="readout-value" id="student-value"></span>
+          <span class="readout-math" id="student-math"></span>
+        </div>
+      </div>
+
+      <p class="status" id="school-status" aria-live="polite"></p>
+
+      <div class="controls">
+        <button type="button" class="button" id="school-even">even them out</button>
+        <button type="button" class="button" id="school-reset">reset</button>
+      </div>
+
+      <figcaption>drag a student into another class (note: a class needs at least 1 student).</figcaption>
+    </figure>
+
+    <h2>can you make it fair?</h2>
+
+    <p>try to make the students' number equal to the school's number. then try to get it below.</p>
+
+    <details>
+      <summary>show the answer</summary>
+
+      <p>
+        the 2 numbers match only when every class is the same size, which is what the "even them out" btn does.
+
+        you can't get the students' number below the school's, no matter how you arrange them.
+      </p>
+    </details>
+
+    <h2>why do the numbers differ?</h2>
+
+    <p>
+      the school counts each class once. the students count each class once for every student in it, so a class of 30 gets 30 answers and a class of 4 gets 4.
+      that's why the students' math multiplies each size by itself, because each size appears once per student.
+    </p>
+    
+    <p>in the starting school, 4 of the 5 classes have 12 students or fewer. but half of the students are in the one class of 30, so half of the answers are 30.</p>
+
+    <h2>friends :heart:</h2>
+
+    <p>the same thing happens with friends. each circle is a person and each line is a friendship, and the number is how many friends that person has. click someone to see how many friends their friends have, then press check everyone.</p>
+
+    <figure id="friends">
+      <div class="network" id="network">
+        <svg class="edges" viewBox="0 0 600 350" preserveAspectRatio="none" aria-hidden="true"></svg>
+      </div>
+
+      <div class="readout">
+        <div class="readout-row">
+          <span class="readout-label">this person has</span>
+          <span class="readout-value" id="own-value"></span>
+          <span class="readout-math">friends</span>
+        </div>
+        <div class="readout-row">
+          <span class="readout-label">their friends average</span>
+          <span class="readout-value" id="average-value"></span>
+          <span class="readout-math" id="average-math"></span>
+        </div>
+      </div>
+
+      <p class="status" id="friends-status" aria-live="polite"></p>
+      <p class="status" id="friends-summary" aria-live="polite"></p>
+
+      <div class="controls">
+        <button type="button" class="button" data-group="uneven" aria-pressed="true">uneven group</button>
+        <button type="button" class="button" data-group="even" aria-pressed="false">even group</button>
+        <button type="button" class="button" id="friends-check" aria-pressed="false">check everyone</button>
+      </div>
+    </figure>
+
+    <p>
+      most people in the uneven group have friends who have more friends than they do. this is called the friendship paadox.
+      the sociologist Scott Feld described it in 1991.
+    </p>
+    <p>
+      the reason is the same as before: someone with 6 friends is on 6 friend lists. look through anyone's friends and you'll see the popular ppl more often BECAUSE they're on more lists
+    </p>
+    <p>
+      BUTTT... this doesn't mean you're unpopular!!! switch to the even group, where everyone has 2 friends, and this effect disappears! it only shows up when people have different number of friends.
+    </p>
+
+    <h2>where else does this happen?</h2>
+
+    <p>
+      statisticians also call it the inspection paradox. it shows up whenever you count what's inside of a gruop instead of the group themselves.
+    </p>
+
+    <h2>further stuff to checkout</h2>
+
+    <ul>
+      <li>Allen Downey, <a href="https://allendowney.github.io/ProbablyOverthinkingIt/inspection.html">"Relay Races and Revolving Doors"</a>, a chapter of <em>Probably Overthinking It</em>.</li>
+      <li>Scott L. Feld, <a href="https://www.journals.uchicago.edu/doi/abs/10.1086/229693">"Why Your Friends Have More Friends Than You Do"</a>, <em>American Journal of Sociology</em>, 1991.</li>
+    </ul>
+  </main>
+
+  <script type="module">
+    // helper functions rah
+    const sum = (numbers) => numbers.reduce((total, n) => total + n, 0);
+    const oneDecimal = (n) => n.toFixed(1);
+
+
+    /* ------------------------------------------------------------------
+       Demo 1: class sizes
+
+       The only state is `sizes`, the number of students in each class.
+       Every student circle shows the size of the class it sits in.
+       ------------------------------------------------------------------ */
+
+    /**
+      * Sets up the school situation.
+      */
+    function setupSchool() {
+      // just some random starting sizes
+      const START_SIZES = [12, 4, 30, 6, 8];
+
+      // the document elements we're gonna manipulate.
+      const roomsEl = document.getElementById('rooms');
+      const schoolValue = document.getElementById('school-value');
+      const schoolMath = document.getElementById('school-math');
+      const studentValue = document.getElementById('student-value');
+      const studentMath = document.getElementById('student-math');
+      const statusEl = document.getElementById('school-status');
+
+      let sizes = [...START_SIZES];
+
+      // this function draws every class and student, and then it updates the averages
+      function render() {
+        roomsEl.innerHTML = sizes.map((size, room) => {
+          const student = `
+            <button type="button" class="dot student"
+                    aria-label="Student in a class of ${size}"
+                    ${size === 1 ? 'disabled' : ''}>${size}</button>`;
+
+          return `
+            <div class="room" data-room="${room}">
+              <div class="room-label">Class ${room + 1}</div>
+              <div class="students">${student.repeat(size)}</div>
+            </div>`;
+        }).join('');
+
+        updateReadout();
+      }
+
+      function updateReadout() {
+        const students = sum(sizes);
+
+        // the school adds up the classes and divides by how many there are.
+        const schoolAverage = students / sizes.length;
+
+        // each class of size n has n students who all answer n,
+        // so the students' answers add up to n times n for that class.
+        const studentAverage = sum(sizes.map((n) => n * n)) / students;
+
+        schoolValue.textContent = oneDecimal(schoolAverage);
+        schoolMath.textContent = `${students} ÷ ${sizes.length}`;
+        studentValue.textContent = oneDecimal(studentAverage);
+        // what a beautiful language! #js4ever
+        studentMath.textContent = `(${sizes.map((n) => `${n}×${n}`).join(' + ')}) ÷ ${students}`;
+
+        const gap = studentAverage - schoolAverage;
+        const allEqual = sizes.every((size) => size === sizes[0]);
+
+        if (allEqual) {
+          statusEl.textContent = 'every class is the same size, so the numbers match!';
+        } else if (gap < 0.05) {
+          statusEl.textContent = "the students' number is a little higher";
+        } else {
+          statusEl.textContent = `the students' number is ${oneDecimal(gap)} higher`;
+        }
+      }
+
+      // moves a student. ik, revolutionary
+      function moveStudent(from, to) {
+        sizes[from] -= 1;
+        sizes[to] += 1;
+        
+        render();
+      }
+
+
+      // this stuff handles the dragging logic
+      
+      let drag = null; // { from, source, ghost, hovered } while a student is held
+
+      function roomAt(x, y) {
+        return document.elementFromPoint(x, y)?.closest('.room') ?? null;
+      }
+
+      function moveGhost(event) {
+        const half = drag.ghost.offsetWidth / 2;
+        
+        drag.ghost.style.transform = `translate(${event.clientX - half}px, ${event.clientY - half}px)`;
+      }
+
+      function endDrag() {
+        drag.ghost.remove();
+        drag.source.classList.remove('lifted');
+        drag.hovered?.classList.remove('over');
+        
+        drag = null;
+      }
+
+      roomsEl.addEventListener('pointerdown', (event) => {
+        const student = event.target.closest('.student');
+        
+        if (!student || student.disabled || event.button !== 0 || drag) return;
+
+        drag = {
+          from: Number(student.closest('.room').dataset.room),
+          source: student,
+          ghost: student.cloneNode(true),
+          hovered: null,
+        };
+
+        drag.ghost.classList.add('ghost');
+        drag.ghost.setAttribute('aria-hidden', 'true');
+        drag.ghost.tabIndex = -1;
+        
+        document.body.append(drag.ghost);
+
+        student.classList.add('lifted');
+        roomsEl.setPointerCapture(event.pointerId);
+        
+        moveGhost(event);
+      });
+
+      roomsEl.addEventListener('pointermove', (event) => {
+        if (!drag) return;
+        
+        moveGhost(event);
+
+        // highlight the class the student would land in.
+        const room = roomAt(event.clientX, event.clientY);
+        
+        if (room === drag.hovered) return;
+        
+        drag.hovered?.classList.remove('over');
+        room?.classList.add('over');
+        
+        drag.hovered = room;
+      });
+
+      roomsEl.addEventListener('pointerup', (event) => {
+        if (!drag) return;
+
+        const from = drag.from;
+        const target = roomAt(event.clientX, event.clientY);
+        endDrag();
+
+        if (target) {
+          const to = Number(target.dataset.room);
+          if (to !== from) moveStudent(from, to);
+        }
+      });
+
+      roomsEl.addEventListener('pointercancel', () => {
+        if (drag) endDrag();
+      });
+
+      roomsEl.addEventListener('keydown', (event) => {
+        const student = event.target.closest('.student');
+        const step = { ArrowUp: -1, ArrowDown: 1 }[event.key];
+        if (!student || !step) return;
+
+        event.preventDefault();
+        const from = Number(student.closest('.room').dataset.room);
+        const to = from + step;
+        if (to < 0 || to >= sizes.length) return;
+
+        moveStudent(from, to);
+
+        // the moved student is the last one in its new class, so js keep focus on it
+        // lwk thought of doing a vim system for the website but lwk got bored of it :skull:
+        roomsEl.querySelector(`[data-room="${to}"] .student:last-child`).focus();
+      });
+
+      // button event listeners
+      
+      document.getElementById('school-even').addEventListener('click', () => {
+        const evenSize = sum(START_SIZES) / START_SIZES.length;
+        sizes = sizes.map(() => evenSize);
+        render();
+      });
+
+      document.getElementById('school-reset').addEventListener('click', () => {
+        sizes = [...START_SIZES];
+        render();
+      });
+
+      render();
+    }
+
+    
+    // friens demo
+    // use x, y, grid for the friends (prolly a better way exists, but this works soo)
+
+    // might make these adjustable later
+    const GRID_WIDTH = 600;
+    const GRID_HEIGHT = 350;
+
+    // everyone sits on a circle and is friends with the two people next to them.
+    function makeRing(count) {
+      const people = Array.from({ length: count }, (_, i) => {
+        const angle = (i / count) * 2 * Math.PI - Math.PI / 2;
+        
+        return {
+          x: 300 + 135 * Math.cos(angle),
+          y: 175 + 135 * Math.sin(angle),
+        };
+      });
+      
+      const friendships = people.map((_, i) => [i, (i + 1) % count]);
+
+      return { people, friendships };
+    }
+
+    const GROUPS = {
+      // 2 popular ppl (0, 1) and a lot of other normal ppl
+      uneven: {
+        people: [
+          { x: 220, y: 165 }, { x: 400, y: 165 }, { x: 105, y: 95 },  { x: 95, y: 215 },
+          { x: 165, y: 40 },  { x: 285, y: 40 },  { x: 215, y: 285 }, { x: 535, y: 85 },
+          { x: 550, y: 165 }, { x: 535, y: 245 }, { x: 405, y: 285 }, { x: 310, y: 315 },
+        ],
+        friendships: [
+          [0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [0, 6],
+          [1, 7], [1, 8], [1, 9], [1, 10],
+          [2, 3], [4, 5], [10, 11], [6, 11],
+        ],
+      },
+      
+      // everyone has exactly two friends
+      even: makeRing(12),
+    };
+
+    // sets up the friend network
+    function setupFriends() {
+      // all the document elements
+      const networkEl = document.getElementById('network');
+      const edgesEl = networkEl.querySelector('.edges');
+      const ownValue = document.getElementById('own-value');
+      const averageValue = document.getElementById('average-value');
+      const averageMath = document.getElementById('average-math');
+      const statusEl = document.getElementById('friends-status');
+      const summaryEl = document.getElementById('friends-summary');
+      const checkButton = document.getElementById('friends-check');
+      const groupButtons = document.querySelectorAll('[data-group]');
+
+      // uneven for now
+      let groupName = 'uneven';
+      // all the friends
+      let friends = [];
+      // the person who was clicked
+      let selected = null;
+      let checkEveryone = false;
+
+      // how many friends each of person i's friends has.
+      const friendCounts = (i) => friends[i].map((friend) => friends[friend].length);
+
+      // do person i's friends have more friends than person i, on average?
+      function friendsHaveMore(i) {
+        const counts = friendCounts(i);
+        return sum(counts) / counts.length > friends[i].length;
+      }
+
+      // draw the lines and people for the current group.
+      function build() {
+        const { people, friendships } = GROUPS[groupName];
+
+        friends = people.map(() => []);
+        for (const [a, b] of friendships) {
+          friends[a].push(b);
+          friends[b].push(a);
+        }
+
+        edgesEl.innerHTML = friendships.map(([a, b]) => `
+          <line class="edge" data-a="${a}" data-b="${b}"
+                x1="${people[a].x}" y1="${people[a].y}"
+                x2="${people[b].x}" y2="${people[b].y}" />`).join('');
+
+        networkEl.querySelectorAll('.person').forEach((el) => el.remove());
+        networkEl.insertAdjacentHTML('beforeend', people.map((person, i) => `
+          <button type="button" class="dot person" data-person="${i}"
+                  style="left: ${((person.x / GRID_WIDTH) * 100).toFixed(2)}%;
+                         top: ${((person.y / GRID_HEIGHT) * 100).toFixed(2)}%"
+                  aria-label="Person with ${friends[i].length} friends">${friends[i].length}</button>`).join(''));
+
+        selected = null;
+        
+        update();
+      }
+
+      // match the page to the current state
+      function update() {
+        networkEl.querySelectorAll('.person').forEach((el, i) => {
+          el.classList.toggle('selected', i === selected);
+          el.classList.toggle('friend', selected !== null && friends[selected].includes(i));
+          el.classList.toggle('outdone', checkEveryone && friendsHaveMore(i));
+        });
+
+        edgesEl.querySelectorAll('.edge').forEach((edge) => {
+          const touchesSelected = selected !== null &&
+            (Number(edge.dataset.a) === selected || Number(edge.dataset.b) === selected);
+          edge.classList.toggle('active', touchesSelected);
+        });
+
+        updateReadout();
+        updateSummary();
+      }
+
+      function updateReadout() {
+        if (selected === null) {
+          ownValue.textContent = '–';
+          averageValue.textContent = '–';
+          averageMath.textContent = '';
+          statusEl.textContent = 'click a person.';
+
+          // return early
+          return;
+        }
+
+        // self explanatory
+        const own = friends[selected].length;
+        const counts = friendCounts(selected);
+        const average = sum(counts) / counts.length;
+        const total = counts.join(' + ');
+
+        ownValue.textContent = own;
+        averageValue.textContent = oneDecimal(average);
+        averageMath.textContent = counts.length > 1
+          ? `(${total}) ÷ ${counts.length}`
+          : `${total} ÷ 1`;
+
+        if (average > own) {
+          statusEl.textContent = 'their friends have more friends than they do.';
+        } else if (average < own) {
+          statusEl.textContent = 'their friends have fewer friends than they do.';
+        } else {
+          statusEl.textContent = 'their friends have as many friends as they do.';
+        }
+      }
+
+      // updates the summary
+      function updateSummary() {
+        if (!checkEveryone) {
+          summaryEl.textContent = '';
+          
+          return;
+        }
+
+        const count = friends.filter((_, i) => friendsHaveMore(i)).length;
+
+        summaryEl.textContent = count === 0
+          ? "Nobody's friends have more friends than they do. Everyone here has the same number of friends."
+          : `${count} of ${friends.length} people have friends who have more friends than they do, on average. They are filled in.`;
+      }
+
+
+      // event handling woooo!!!
+      
+      // click a person to select them, click them again (or empty space) to deselect
+      networkEl.addEventListener('click', (event) => {
+        const person = event.target.closest('.person');
+        const index = person ? Number(person.dataset.person) : null;
+        selected = index === selected ? null : index;
+        update();
+      });
+
+      groupButtons.forEach((button) => {
+        button.addEventListener('click', () => {
+          groupName = button.dataset.group;
+          
+          groupButtons.forEach((other) => {
+            other.setAttribute('aria-pressed', String(other === button));
+          });
+          
+          build();
+        });
+      });
+
+      checkButton.addEventListener('click', () => {
+        checkEveryone = !checkEveryone;
+        checkButton.setAttribute('aria-pressed', String(checkEveryone));
+        
+        update();
+      });
+
+      build();
+    }
+
+
+    setupSchool();
+    setupFriends();
+  </script>
+</body>
+</html>
